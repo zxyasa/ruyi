@@ -10,7 +10,7 @@ struct Source: Codable, Identifiable, Equatable {
 
     /// 「另一台 Mac」只有设过它的地址才出现:defaults write com.micleah.ruyi macHost 用户名@地址
     static var presets: [Source] { (Prefs.macHost == nil ? [] : [
-        .init(id: "mac", name: L("本地 Qwen4(另一台 Mac)", "Local Qwen4 (other Mac)"), kind: .mac, base: "http://127.0.0.1:11435", model: ProcessInfo.processInfo.environment["RUYI_MODEL"] ?? "qwen4:35b-a3b-nvfp4", tested: true),
+        .init(id: "mac", name: L("本地 Qwen4(另一台 Mac)", "Local Qwen4 (other Mac)"), kind: .mac, base: "http://127.0.0.1:11435", model: Dev.env("RUYI_MODEL") ?? "qwen4:35b-a3b-nvfp4", tested: true),
     ]) + [
         .init(id: "ollama", name: L("这台 Mac 的 Ollama", "Ollama on this Mac"), kind: .ollama, base: "http://127.0.0.1:11434", model: ""),
         .init(id: "claude", name: "Claude", kind: .claude, base: "https://api.anthropic.com/v1", model: "claude-opus-5-6", pixel: true),
@@ -44,7 +44,7 @@ struct Source: Codable, Identifiable, Equatable {
     private var slot: String { "\(URL(string: base)?.scheme ?? "")://\(host):\(URL(string: base)?.port ?? 0)" }
     private var query: [String: Any] { [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.micleah.ruyi.api", kSecAttrAccount as String: slot] }
     var key: String? {
-        if id == "cli", let k = ProcessInfo.processInfo.environment["RUYI_KEY"] { return k }      // 测试用:配合 --source,不碰钥匙串
+        if id == "cli", let k = Dev.env("RUYI_KEY") { return k }      // 测试用:配合 --source,不碰钥匙串
         var q = query, r: CFTypeRef?; q[kSecReturnData as String] = true
         return SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess ? (r as? Data).flatMap { String(data: $0, encoding: .utf8) } : nil
     }
@@ -80,7 +80,7 @@ enum Prefs {
     }
     /// 命令行试跑可指定:--source openai,http://127.0.0.1:11435/v1,模型名[,pixel]
     static let override: Source? = {
-        let a = CommandLine.arguments; guard let i = a.firstIndex(of: "--source"), i + 1 < a.count else { return nil }
+        let a = Dev.args; guard let i = a.firstIndex(of: "--source"), i + 1 < a.count else { return nil }
         let p = a[i + 1].components(separatedBy: ","); guard p.count >= 3, let k = Source.Kind(rawValue: p[0]) else { return nil }
         return Source(id: "cli", name: p[2], kind: k, base: p[1], model: p[2], pixel: p.count > 3)
     }()

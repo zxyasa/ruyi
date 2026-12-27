@@ -31,7 +31,7 @@ final class Panel: NSPanel { override var canBecomeKey: Bool { true } }
         ears.heard = { [unowned self] in hear($0) }; ears.stopWord = { [unowned self] in agent.stop() }
         watchHuman(); hotkey()
         NotificationCenter.default.addObserver(forName: .language, object: nil, queue: .main) { _ in MainActor.assumeIsolated { self.relabel() } }
-        let args = CommandLine.arguments, quiet = Boot.byLogin
+        Log.trim(); let args = Dev.args, quiet = Boot.byLogin
         if args.count == 1 { News.shared.start() }
         if let i = args.firstIndex(of: "--task"), i + 1 < args.count {
             agent.autoDeny = !args.contains("--live"); agent.submit(args[i + 1])     // --live:有人在旁边,照常弹出来问
@@ -53,7 +53,7 @@ ears.heard = { Log.write("👂 听成:\($0)") }; ears.stopWord = { Log.write("�
                 Log.write("(测试)它自己说，没人插话"); ears.speak("好嘞，我先看看屏幕上有什么。咦，这里有两个按钮，一个是保存，一个是取消。"); while ears.mouth.speaking { try? await Task.sleep(nanoseconds: 100_000_000) }
                 try? await Task.sleep(nanoseconds: 2_500_000_000); Log.write(got.isEmpty ? "✅ 没听到自己" : "❌ 把自己当成你了:\(got)"); got = []
                 for f in args[(i + 2)...] {
-                    Log.write("(测试)它在说长句,1.5 秒后放 「\(f)」"); ears.speak("今天纽卡斯尔最高二十一度，会下雨，还有大风警报，海边浪也很大。出门记得带伞，开车慢一点，晚上可能会打雷，记得把阳台上的东西收进来。")
+                    Log.write("(测试)它在说长句,1.5 秒后放 「\(f)」"); ears.speak("今天悉尼最高二十一度，会下雨，还有大风警报，海边浪也很大。出门记得带伞，开车慢一点，晚上可能会打雷，记得把阳台上的东西收进来。")
                     try? await Task.sleep(nanoseconds: 1_500_000_000); _ = await Brain.run("/usr/bin/say", ["-a", args[i + 1], "-v", "Reed (Chinese (China mainland))", f]); let still = ears.mouth.speaking
                     try? await Task.sleep(nanoseconds: 3_000_000_000); Log.write("\(still ? "❌ 没停嘴" : "✅ 停嘴了"),听到:\(got)"); ears.hush(); got = []; try? await Task.sleep(nanoseconds: 1_000_000_000)
                 }
@@ -68,7 +68,7 @@ ears.heard = { Log.write("👂 听成:\($0)") }; ears.stopWord = { Log.write("�
                     agent.receipt = [Change(kind: .folder, from: nil, to: t)] + ["IMG_1.jpg", "IMG_2.jpg", "IMG_3.jpg", "IMG_4.jpg"].map { Change(kind: .moved, from: d.appendingPathComponent($0), to: t.appendingPathComponent($0)) }
                     agent.status = L("下载里的 4 张照片都放进「图片」了。", "All 4 photos from Downloads are in Pictures now."); agent.canReport = true; agent.made = Routine(name: L("整理下载", "Tidy Downloads"), said: "", steps: [])
                 case "work": agent.running = true; agent.status = L("在看…", "Looking…")
-                default: agent.status = L("纽卡斯尔今天最高 21 度，有大风警报，出门记得带伞。", "Newcastle gets to 21 degrees today with a wind warning. Take an umbrella."); agent.canReport = true }
+                default: agent.status = L("悉尼今天最高 21 度，有大风警报，出门记得带伞。", "Sydney gets to 21 degrees today with a wind warning. Take an umbrella."); agent.canReport = true }
             }
             if let i = args.firstIndex(of: "--shoot"), i + 1 < args.count {      // 测试用:把自己开着的窗口存成图就退出,不用录屏权限
                 Task {
@@ -153,33 +153,33 @@ ears.heard = { Log.write("👂 听成:\($0)") }; ears.stopWord = { Log.write("�
     }
 }
 
-if CommandLine.arguments.contains("--selftest") {
-    let leak = Troubles.test(), door = Login.test() + Bailian.test() + News.test() + Routines.test() + (Feel.plain("Hong Kong, 7:03\u{202F}am, 7°") == "Hong Kong, , 7°" ? [] : ["钟点"]), ok = selftest() && leak.isEmpty && door.isEmpty; print(door.isEmpty ? "✅ 登录、再做一次、新版" : "❌ 登录、再做一次、新版:\(door.joined(separator: "、"))"); print(leak.isEmpty ? "✅ 问题记录不带私人内容" : "❌ \(leak.joined(separator: "、"))")
+if Dev.args.contains("--selftest") {
+    let leak = Troubles.test(), door = Login.test() + Bailian.test() + News.test() + Routines.test() + (Feel.plain("Hong Kong, 7:03\u{202F}am, 7°") == "Hong Kong, , 7°" ? [] : ["钟点"]), ok = selftest() && leak.isEmpty && door.isEmpty; print(door.isEmpty ? "✅ 登录、再做一次、新版" : "❌ 登录、再做一次、新版:\(door.joined(separator: "、"))"); print(Dev.on ? "🧪 测试版(认测试参数,别长期装着)" : "🔒 正式版(不认测试参数)"); print(leak.isEmpty ? "✅ 问题记录不带私人内容" : "❌ \(leak.joined(separator: "、"))")
     Task.detached { let bad = await Files.test() + Ledger.test(); print(bad.isEmpty ? "✅ 文件活、账单、撤回" : "❌ 文件活:\(bad.joined(separator: "、"))"); exit(ok && bad.isEmpty ? 0 : 1) }
     dispatchMain()
 }
-if let i = CommandLine.arguments.firstIndex(of: "--news-test"), i + 1 < CommandLine.arguments.count, let u = URL(string: CommandLine.arguments[i + 1]) {   // 测试用:查一次新版并打印,查完把记录恢复原样
+if let i = Dev.args.firstIndex(of: "--news-test"), i + 1 < Dev.args.count, let u = URL(string: Dev.args[i + 1]) {   // 测试用:查一次新版并打印,查完把记录恢复原样
     Task { @MainActor in
         let old = ["newsAt", "newsSeen", "newsSkip"].map { ($0, Prefs.d.object(forKey: $0)) }; defer { for (k, v) in old { Prefs.d.set(v, forKey: k) }; Prefs.d.synchronize(); exit(0) }
         do { print("第一次", try await News.shared.check(u) ?? "没有新的"); if News.shared.newer != nil { News.shared.skip(); print("说了以后再说", try await News.shared.check(u) ?? "不再提", "手动查", try await News.shared.check(u, asked: true) ?? "没有新的") } } catch { print("❌ \(error.localizedDescription)") }
     }
     dispatchMain()
 }
-if CommandLine.arguments.contains("--undo-trash-test") {   // 测试用:临时夹里的文件扔进废纸篓再撤回,看系统让不让拿;要用 open 启动才是如意自己的权限
+if Dev.args.contains("--undo-trash-test") {   // 测试用:临时夹里的文件扔进废纸篓再撤回,看系统让不让拿;要用 open 启动才是如意自己的权限
     let d = FileManager.default.temporaryDirectory.appendingPathComponent("ruyi-bin-\(UUID().uuidString)"), f = d.appendingPathComponent("如意撤回测试.txt")
     do { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true); try Data("x".utf8).write(to: f); _ = try Files.trash([f]); let gone = !FileManager.default.fileExists(atPath: f.path), r = Ledger.undo(Ledger.now)
         Log.write("(测试)扔废纸篓再撤回:扔了 \(gone),撤回 \(r.done),没动 \(r.left),回来了 \(FileManager.default.fileExists(atPath: f.path))") } catch { Log.write("(测试)废纸篓:\(error)") }
     try? FileManager.default.removeItem(at: d); exit(0)
 }
-if let i = CommandLine.arguments.firstIndex(of: "--find"), i + 1 < CommandLine.arguments.count { print(Apps.find(CommandLine.arguments[i + 1])?.path ?? "没有"); exit(0) }
-if CommandLine.arguments.contains("--poke") {   // 测试用：装成真人（不打记号）晃鼠标 3 秒，再过 5 秒双击 Esc
+if let i = Dev.args.firstIndex(of: "--find"), i + 1 < Dev.args.count { print(Apps.find(Dev.args[i + 1])?.path ?? "没有"); exit(0) }
+if Dev.args.contains("--poke") {   // 测试用：装成真人（不打记号）晃鼠标 3 秒，再过 5 秒双击 Esc
     let p0 = CGEvent(source: nil)?.location ?? .zero
     for i in 0..<30 { CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: .init(x: p0.x + Double(i % 2) * 30, y: p0.y), mouseButton: .left)?.post(tap: .cghidEventTap); usleep(100_000) }
     Log.write("(测试)假真人停手"); sleep(5); Log.write("(测试)双击 Esc")
     for _ in 0..<2 { for d in [true, false] { CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: d)?.post(tap: .cghidEventTap); usleep(40_000) }; usleep(150_000) }
     exit(0)
 }
-if let i = CommandLine.arguments.firstIndex(of: "--send-test"), i + 1 < CommandLine.arguments.count, let u = URL(string: CommandLine.arguments[i + 1]), ["127.0.0.1", "localhost"].contains(u.host() ?? "") || u == Troubles.inbox {   // 测试用:往收件后台发几条假记录(版本写 0.0.0,测完从库里删)
+if let i = Dev.args.firstIndex(of: "--send-test"), i + 1 < Dev.args.count, let u = URL(string: Dev.args[i + 1]), ["127.0.0.1", "localhost"].contains(u.host() ?? "") || u == Troubles.inbox {   // 测试用:往收件后台发几条假记录(版本写 0.0.0,测完从库里删)
     Task { @MainActor in
         let f = FileManager.default.temporaryDirectory.appendingPathComponent("ruyi-send-\(UUID().uuidString).jsonl"), s = [Troubles.line("click", ["kind": "button"], "not done: the thing at that spot is 张三", app: "com.apple.finder") + " (no change)", Troubles.line("type", ["value": "x"], "ok, but a list opened under", app: "org.x"), "done → rejected by the check"] + Troubles.known.map { Troubles.line("file_job", ["job": "zip"], $0 + " 张三", app: nil) }
         let v = ProcessInfo.processInfo.operatingSystemVersionString
@@ -189,34 +189,34 @@ if let i = CommandLine.arguments.firstIndex(of: "--send-test"), i + 1 < CommandL
     }
     dispatchMain()
 }
-if CommandLine.arguments.contains("--hotkey") {   // 测试用：真的按一次 ⌥空格
+if Dev.args.contains("--hotkey") {   // 测试用：真的按一次 ⌥空格
     for d in [true, false] { let e = CGEvent(keyboardEventSource: nil, virtualKey: 49, keyDown: d); e?.flags = .maskAlternate; e?.post(tap: .cghidEventTap); usleep(40_000) }; exit(0)
 }
-if CommandLine.arguments.contains("--calibrate") {
+if Dev.args.contains("--calibrate") {
     Task { do { print(try await Calibrate.run(Prefs.current).1); exit(0) } catch { print("❌ \(error.localizedDescription)"); exit(1) } }; dispatchMain()
 }
-if let i = CommandLine.arguments.firstIndex(of: "--login-test"), i + 2 < CommandLine.arguments.count, let s = Double(CommandLine.arguments[i + 2]), CommandLine.arguments[i + 1].hasPrefix("http://127.0.0.1:") {   // 测试用:对着假 OpenRouter 走一遍,不开浏览器、不存 key
+if let i = Dev.args.firstIndex(of: "--login-test"), i + 2 < Dev.args.count, let s = Double(Dev.args[i + 2]), Dev.args[i + 1].hasPrefix("http://127.0.0.1:") {   // 测试用:对着假 OpenRouter 走一遍,不开浏览器、不存 key
     setvbuf(stdout, nil, _IOLBF, 0)
-    Task { do { let k = try await Login.key(CommandLine.arguments[i + 1], within: s) { print("网址 \($0.absoluteString)") }; print("✅ key \(k)"); exit(0) } catch { print("❌ \(error.localizedDescription)"); exit(1) } }; dispatchMain()
+    Task { do { let k = try await Login.key(Dev.args[i + 1], within: s) { print("网址 \($0.absoluteString)") }; print("✅ key \(k)"); exit(0) } catch { print("❌ \(error.localizedDescription)"); exit(1) } }; dispatchMain()
 }
-if let i = CommandLine.arguments.firstIndex(of: "--bailian-test"), i + 1 < CommandLine.arguments.count {   // 测试用:in = 拿环境变量 RUYI_KEY 真接一次;out = 拿掉这把 key,换回原来用的那个
-    let v = CommandLine.arguments[i + 1]
+if let i = Dev.args.firstIndex(of: "--bailian-test"), i + 1 < Dev.args.count {   // 测试用:in = 拿环境变量 RUYI_KEY 真接一次;out = 拿掉这把 key,换回原来用的那个
+    let v = Dev.args[i + 1]
     Task { @MainActor in
-        if v == "in" { do { print(try await Bailian.connect(ProcessInfo.processInfo.environment["RUYI_KEY"] ?? "")) } catch { print("❌ \(error.localizedDescription)") } }
+        if v == "in" { do { print(try await Bailian.connect(Dev.env("RUYI_KEY") ?? "")) } catch { print("❌ \(error.localizedDescription)") } }
         else { var all = Prefs.sources; if let j = all.firstIndex(where: { $0.id == "dashscope" }), let p = Source.presets.first(where: { $0.id == "dashscope" }) { try? all[j].save(key: ""); all[j] = p; Prefs.sources = all }; if let o = all.first(where: { $0.id == v }) { Prefs.current = o } }
         print("现在用 \(Prefs.current.id),百炼\(Prefs.sources.first { $0.id == "dashscope" }?.key == nil ? "没 key" : "有 key")"); exit(0)
     }; dispatchMain()
 }
-if CommandLine.arguments.contains("--check") { let m = Permissions.missing; Log.write("权限:" + (m.isEmpty ? "都开了" : "缺 " + m)); print(m.isEmpty ? "✅ 权限都开了" : "❌ 缺:\(m)"); exit(m.isEmpty ? 0 : 1) }
-if let i = CommandLine.arguments.firstIndex(of: "--sight"), CommandLine.arguments.count > i + 3 {   // 给 test/headless.py 用:图 字 格子位置
-    let v = CommandLine.arguments, box = (try? JSONSerialization.jsonObject(with: Data(v[i + 3].utf8)) as? [[Double]]) ?? []
+if Dev.args.contains("--check") { let m = Permissions.missing; Log.write("权限:" + (m.isEmpty ? "都开了" : "缺 " + m)); print(m.isEmpty ? "✅ 权限都开了" : "❌ 缺:\(m)"); exit(m.isEmpty ? 0 : 1) }
+if let i = Dev.args.firstIndex(of: "--sight"), Dev.args.count > i + 3 {   // 给 test/headless.py 用:图 字 格子位置
+    let v = Dev.args, box = (try? JSONSerialization.jsonObject(with: Data(v[i + 3].utf8)) as? [[Double]]) ?? []
     if let d = FileManager.default.contents(atPath: v[i + 1]) {
         let l = Sight.all(v[i + 2], in: d, avoid: box.map { CGRect(x: $0[0], y: $0[1], width: $0[2], height: $0[3]) }), n = v.count > i + 5 ? Double(v[i + 4]).flatMap { x in Double(v[i + 5]).map { CGPoint(x: x, y: $0) } } : nil
         if let p = Sight.pick(l, near: n) { print(p.x, p.y) } else if l.count > 1 { print(Sight.several(v[i + 2], l)) }
     }; exit(0)
 }
-if let i = CommandLine.arguments.firstIndex(of: "--offer"), i + 1 < CommandLine.arguments.count, let d = FileManager.default.contents(atPath: CommandLine.arguments[i + 1]), let m = NSBitmapImageRep(data: d)?.cgImage { print(Sight.offer(Sight.lines(m))); exit(0) }
-if CommandLine.arguments.contains("--spec") {   // 给 test/headless.py 用：同一套提示词和工具
+if let i = Dev.args.firstIndex(of: "--offer"), i + 1 < Dev.args.count, let d = FileManager.default.contents(atPath: Dev.args[i + 1]), let m = NSBitmapImageRep(data: d)?.cgImage { print(Sight.offer(Sight.lines(m))); exit(0) }
+if Dev.args.contains("--spec") {   // 给 test/headless.py 用：同一套提示词和工具
     print(String(decoding: try! JSONSerialization.data(withJSONObject: ["system": Brain.system(false), "tools": Brain.tools(false), "model": Source.presets[0].model, "checker": Brain.checker, "verdict": Brain.verdict, "strict": Brain.strict, "strictVerdict": Brain.strictVerdict]), as: UTF8.self)); exit(0)
 }
 if !Single.claim() {

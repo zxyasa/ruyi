@@ -19,7 +19,7 @@ struct SettingsView: View {
     @State private var pick = Prefs.current.id
     @State private var key = ""
     @State private var models: [String] = []
-    @State private var note = ""; @State private var guide = CommandLine.arguments.contains("--guide"); @State private var waiting = false; @State private var boot = Boot.on; @State private var news = News.on
+    @State private var note = ""; @State private var guide = Dev.args.contains("--guide"); @State private var waiting = false; @State private var boot = Boot.on; @State private var news = News.on
     @State private var busy = false
     @State var tab = 0
     @State private var hidden = Prefs.hidden

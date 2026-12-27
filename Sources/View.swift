@@ -140,7 +140,7 @@ struct FlowRow: Layout {
 struct WelcomeView: View {
     var settings: () -> Void, done: () -> Void
     @AppStorage("language") private var language = ""
-    @State private var screen = Permissions.screen; @State private var control = Permissions.control; @State private var brain = Prefs.chosen && !CommandLine.arguments.contains("--fresh"); @State private var guide = CommandLine.arguments.contains("--guide"); @State private var pasting = false; @State private var busy = false; @State private var note = ""
+    @State private var screen = Permissions.screen; @State private var control = Permissions.control; @State private var brain = Prefs.chosen && !Dev.args.contains("--fresh"); @State private var guide = Dev.args.contains("--guide"); @State private var pasting = false; @State private var busy = false; @State private var note = ""
     private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -164,7 +164,7 @@ struct WelcomeView: View {
             HStack { if !screen { Button(L("重新打开如意", "Reopen Ruyi")) { relaunch() } }; Spacer(); Button(L("开始用（⌥空格）", "Start (⌥Space)")) { done() }.buttonStyle(.borderedProminent).tint(.jade).controlSize(.large).disabled(!(screen && control && brain)) }
         }.padding(24).frame(width: 500).fixedSize(horizontal: false, vertical: true)
         .onAppear { if !screen { Permissions.seen() } }      // 先登记,他点进去时列表里才有
-        .onReceive(tick) { _ in screen = Permissions.screen; control = Permissions.control; if !CommandLine.arguments.contains("--fresh") { brain = Prefs.chosen } }
+        .onReceive(tick) { _ in screen = Permissions.screen; control = Permissions.control; if !Dev.args.contains("--fresh") { brain = Prefs.chosen } }
     }
     private func row(_ n: Int, _ t: String, _ d: String, _ ok: Bool, _ b: String, _ f: @escaping () -> Void) -> some View {
         HStack(spacing: 12) {

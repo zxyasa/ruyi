@@ -17,7 +17,7 @@ struct Step: Identifiable { let id = UUID(); let icon: String; let text: String 
     @Published var source = Prefs.current
     @Published var canReport = false            // 刚做完一件,可以说「没做对」
     @Published var offer = false                // 出了错,问一次要不要把记录发给作者
-    private var past: [(said: String, result: String)] = [], begun = 0
+    private var past: [(said: String, result: String, local: Bool)] = [], begun = 0
     @Published var receipt: [Change] = []       // 刚才动过的文件,能撤回
     @Published var made: Routine?               // 刚做成的,可以存下来下次再做
     private var last: Routine?, guide: Routine?
@@ -85,17 +85,18 @@ struct Step: Identifiable { let id = UUID(); let icon: String; let text: String 
         trail = []; trouble = nil; Ledger.now = []; receipt = []; made = nil; let guided = guide; guide = nil
         defer {
             if let t = trouble { Troubles.add(t, trail, src); if !autoDeny { shareOrAsk() } }
-            if !heard.isEmpty { past.append((heard.joined(separator: " / "), status)); if past.count > 4 { past.removeFirst() }; canReport = !autoDeny }
+            if !heard.isEmpty { past.append((heard.joined(separator: " / "), status, !src.cloud)); if past.count > 4 { past.removeFirst() }; canReport = !autoDeny }
             if src.cloud, spent > 0 { log("☁️", L("这次发给 \(src.name) 约 \(spent / 1000)k 输入 token", "Sent \(src.name) about \(spent / 1000)k input tokens this time")) }
             receipt = Ledger.now; for l in Ledger.lines(receipt) { log("🧾", l) }
             running = false; paused = false; waitingUser = false; notes = []; Task { await eyes.stop(); await Brain.trim(src) }
         }
         do {
             guard Permissions.screen, Permissions.control else { throw Failure(L("还缺权限:\(Permissions.missing)", "Missing permission: \(Permissions.missing)")) }
-            status = L("连接\(src.name)…", "Connecting to \(src.name)…"); try await Brain.ready(src); eyes.hiding = src.cloud || ProcessInfo.processInfo.environment["RUYI_HIDE"] != nil
+            status = L("连接\(src.name)…", "Connecting to \(src.name)…"); try await Brain.ready(src); eyes.hiding = src.cloud || Dev.env("RUYI_HIDE") != nil
             let tools = Brain.tools(src.pixel); refused = 0
             var retold = false, msgs: [[String: Any]] = [["role": "system", "content": Agent.base(src.pixel)]], whole = false, bare = false, zoom: CGRect?, screen: Int?, idle = 0, rejected = 0, stuck = 0, before: Eyes.Look?, told: Set<String> = [], did: [String] = [], warned = false, giveUp = false, clicked: [String] = [], wheel = "", turns = 0, rolled = false, ends: Set<String> = [], again = "", picked: Set<String> = [], lastSig = "", batch = 0, scene = ""
-            if !past.isEmpty { msgs[0]["content"] = Agent.base(src.pixel) + "\nEarlier in this session, already finished. Only for understanding words like \"that one\" or \"again\"; do not redo:\n" + past.map { "- asked: \($0.said) → result: \($0.result)" }.joined(separator: "\n") }
+            let known = past.filter { !(src.cloud && $0.local) }      // 本机模型做过的事(原话、文件名)不跟着换到网上的模型发出去
+            if !known.isEmpty { msgs[0]["content"] = Agent.base(src.pixel) + "\nEarlier in this session, already finished. Only for understanding words like \"that one\" or \"again\"; do not redo:\n" + known.map { "- asked: \($0.said) → result: \($0.result)" }.joined(separator: "\n") }
             // 存的时候用的是本机模型、现在是网上的:步骤里的文件名不送出去,只送他的原话
             if let g = guided, !(src.cloud && g.local) { msgs[0]["content"] = "\(msgs[0]["content"] ?? "")" + Routines.hint(g) }
             for _ in 0..<80 {
@@ -104,7 +105,7 @@ struct Step: Identifiable { let id = UUID(); let icon: String; let text: String 
                 let shot = bare ? try await eyes.desktop() : try await eyes.look(whole: whole, zoom: zoom); whole = false; zoom = nil; if bare { did.append("looked at the bare desktop"); facts += "\n" + shot.note; bare = false }
                 let t1 = Date(), items = shot.note == "前台窗口" ? Brain.unique(Feel.items(in: shot.rect)) : []
                 seen = items; let on = items.filter { $0.value.hasSuffix("selected") }.map(\.name); if !on.isEmpty { picked.formIntersection(on) }      // 选中了什么听系统的,不靠自己记
-                if shot.note == "前台窗口" { Log.write(String(format: "   清单 %d 项 %.2fs", items.count, Date().timeIntervalSince(t1)) + (ProcessInfo.processInfo.environment["RUYI_LIST"] != nil ? Brain.list(items) : "")) }
+                if shot.note == "前台窗口" { Log.write(String(format: "   清单 %d 项 %.2fs", items.count, Date().timeIntervalSince(t1)) + (Dev.env("RUYI_LIST") != nil ? Brain.list(items) : "")) }
                 if shot.note != "前台窗口" { Feel.scene = "" }
                 let alike = !scene.isEmpty && scene == Feel.scene; var same = false; scene = Feel.scene
                 // 绕圈:同样的几步连着来了三遍。提醒一次,再绕就停下来说实话
@@ -417,7 +418,7 @@ struct Step: Identifiable { let id = UUID(); let icon: String; let text: String 
         var under = ""
         if gated {
             releaseFocus(); let sc = Feel.scene(at: p); under = sc.label
-            switch Guard.check(c.name, a, sc) {
+            switch Guard.check(c.name, a, sc, said: heard.joined(separator: " ")) {
             case .allow: break
             case .refuse(let why): log("🚫", why); return "refused: \(why)"
             case .ask(let what):
@@ -550,6 +551,18 @@ struct Step: Identifiable { let id = UUID(); let icon: String; let text: String 
 
 enum Log {
     static let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Ruyi.log")
+    /// 记录里有你说过的话和点过的东西:只留最近 14 天、最多约 2 MB,别的账号读不到
+    static func kept(_ t: String, now: Date = Date(), cap: Int = 2_000_000) -> String {
+        let from = now.addingTimeInterval(-14 * 86400).formatted(.iso8601); var on = false, size = 0, out: [Substring] = []
+        let fresh = t.split(separator: "\n").filter { l in if l.range(of: #"^\d{4}-\d\d-\d\dT\S+Z "#, options: .regularExpression) != nil { on = l.prefix(20) >= from }; return on }
+        for l in fresh.reversed() { size += l.utf8.count + 1; if size > cap { break }; out.append(l) }
+        return out.isEmpty ? "" : out.reversed().joined(separator: "\n") + "\n"
+    }
+    static func trim() {
+        guard let d = try? Data(contentsOf: url) else { return }
+        let t = String(decoding: d, as: UTF8.self), k = kept(t); if k != t { try? Data(k.utf8).write(to: url, options: .atomic) }
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+    }
     static func write(_ s: String) {
         let line = Data("\(Date().formatted(.iso8601)) \(s)\n".utf8)
         if let h = try? FileHandle(forWritingTo: url) { h.seekToEndOfFile(); h.write(line); try? h.close() } else { try? line.write(to: url) }

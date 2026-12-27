@@ -1,5 +1,5 @@
 """假模型:按固定步骤答,只为实测如意自己的动作(扔废纸篓:job 直接扔 / menu 右键菜单 / same 老点同一处 / tidy 整理、撤回、再做),不用真模型。
-跑:先在 ~/如意测试 放 测试截图A/B/C.png;python3 test/fake_model.py job;open -n ~/Applications/如意.app --args --source ollama,http://127.0.0.1:11599,fake --task "…" --live;人点「允许」"""
+跑:先在 ~/如意测试 放 测试截图A/B/C.png;python3 test/fake_model.py job;./build.sh test 之后 open -n build/如意.app --args --source ollama,http://127.0.0.1:11599,fake --task "…" --live;人点「允许」"""
 import json, os, re, sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 MODE, D = sys.argv[1], os.environ.get("RUYI_TEST_DIR", "~/如意测试"); HIST, AGAIN = [], False; n = int(sys.argv[2]) if len(sys.argv) > 2 else 0

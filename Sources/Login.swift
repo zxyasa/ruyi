@@ -22,8 +22,8 @@ enum Login {
     static func read(_ line: String, state: String) -> Knock {
         let w = line.components(separatedBy: " "); guard w.count >= 2, w[0] == "GET", let u = URLComponents(string: w[1]), u.path == "/callback" else { return .stranger }
         func q(_ n: String) -> String { u.queryItems?.first { $0.name == n }?.value ?? "" }
-        if q("state") == state, !q("code").isEmpty { return .code(q("code")) }
-        return q("code").isEmpty && !q("error").isEmpty ? .denied : .stranger
+        guard q("state") == state else { return .stranger }      // 别的网页也能敲这扇门:暗号对不上,连「不同意」也不听它的
+        return !q("code").isEmpty ? .code(q("code")) : !q("error").isEmpty ? .denied : .stranger
     }
 
     /// 在本机开一个临时小门等浏览器回来,收到就关
@@ -88,7 +88,7 @@ enum Login {
         want("state 不对", read("GET /callback?code=abc&state=zz HTTP/1.1", state: "s1") == .stranger)
         want("没有 state", read("GET /callback?code=abc HTTP/1.1", state: "s1") == .stranger)
         want("别的网址", read("GET /favicon.ico HTTP/1.1", state: "s1") == .stranger && read("POST /callback?code=a&state=s1 HTTP/1.1", state: "s1") == .stranger)
-        want("不同意", read("GET /callback?error=access_denied HTTP/1.1", state: "s1") == .denied)
+        want("不同意", read("GET /callback?error=access_denied&state=s1 HTTP/1.1", state: "s1") == .denied); want("别人替你说不同意", read("GET /callback?error=access_denied HTTP/1.1", state: "s1") == .stranger)
         let u = page(api, port: 5123, state: "s", verifier: "v"); want("登录网址", u.host() == "openrouter.ai" && u.path() == "/auth" && u.absoluteString.contains("localhost:5123/callback") && u.absoluteString.contains("limit=5"))
         return bad
     }

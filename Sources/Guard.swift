@@ -9,16 +9,26 @@ struct Scene: Equatable {
     var role = ""           // 控件角色
     var secure = false      // 密码框
     var host = ""           // 浏览器里当前网页的主机名
+    var blind = false       // 在浏览器里,却读不到是哪个网页
 }
 
 enum Guard {
     static let riskyWords = ["发送", "发布", "发表", "提交", "删除", "移除", "废纸篓", "替换", "清空", "抹掉", "付款", "支付", "购买", "下单", "结账", "转账", "确认订单",
-                             "退款", "授权", "同意", "允许", "退出登录", "注销", "卸载", "订阅", "取消订单"]
+                             "退款", "授权", "同意", "允许", "退出登录", "注销", "卸载", "订阅", "取消订单",
+                             "确定", "确认", "继续", "回复", "转发", "提现", "充值", "汇款", "格式化", "永久",
+                             "傳送", "發送", "發佈", "發表", "刪除", "移除", "垃圾桶", "取代", "購買", "下單", "結帳", "結賬", "轉帳", "轉賬", "確定", "確認", "繼續", "回覆", "轉發", "授權", "允許", "登出", "解除安裝", "訂閱",
+                             "送信", "投稿", "削除", "ゴミ箱", "購入", "支払", "注文", "返信", "許可", "続ける", "보내기", "전송", "게시", "삭제", "휴지통", "구매", "결제", "주문", "답장", "확인", "허용", "계속"]
     static let riskyEnglish = ["send", "post", "publish", "submit", "delete", "remove", "erase", "trash", "bin", "replace", "pay", "buy", "purchase", "checkout",
                                "order", "transfer", "refund", "authorize", "authorise", "accept", "agree", "allow", "approve", "unsubscribe",
-                               "subscribe", "uninstall", "reset", "sign out", "log out", "confirm", "merge", "deploy", "share"]
+                               "subscribe", "uninstall", "reset", "sign out", "log out", "confirm", "merge", "deploy", "share", "reply", "reply all", "ok", "continue", "proceed", "donate", "withdraw", "overwrite", "wipe",
+                               "envoyer", "supprimer", "acheter", "payer", "publier", "confirmer", "senden", "löschen", "kaufen", "bezahlen", "bestellen", "bestätigen", "enviar", "eliminar", "borrar", "comprar", "pagar", "publicar", "confirmar",
+                               "excluir", "apagar", "invia", "elimina", "acquista", "paga", "conferma", "отправить", "удалить", "купить", "оплатить"]
+    /// 点下去无害、字面却撞上词表的
+    static let plainWords = ["replace with", "替换为", "取代為", "continue reading", "继续阅读", "继续观看", "continue watching", "ok google"]
     static let terminals = ["com.apple.Terminal", "com.googlecode.iterm2", "com.mitchellh.ghostty", "dev.warp.Warp-Stable", "com.microsoft.VSCode"]
-    static let browsers = ["com.google.Chrome", "com.apple.Safari", "org.mozilla.firefox", "com.microsoft.edgemac", "company.thebrowser.Browser"]
+    static let browsers = ["com.google.Chrome", "com.google.Chrome.beta", "com.google.Chrome.dev", "com.google.Chrome.canary", "org.chromium.Chromium", "com.apple.Safari", "com.apple.SafariTechnologyPreview",
+                           "org.mozilla.firefox", "org.mozilla.firefoxdeveloperedition", "org.mozilla.nightly", "com.microsoft.edgemac", "com.microsoft.edgemac.Beta", "company.thebrowser.Browser", "company.thebrowser.dia",
+                           "com.brave.Browser", "com.vivaldi.Vivaldi", "com.operasoftware.Opera", "com.duckduckgo.macos.browser", "com.kagi.kagimacOS", "com.tencent.QQBrowser", "app.zen-browser.zen"]
     /// 回车只是换行、确认搜索的 App;其余一律当「可能是发送」来问
     static let plainReturn = ["com.apple.TextEdit", "com.apple.Notes", "com.apple.calculator", "com.apple.Spotlight", "com.apple.dictionary", "com.apple.Maps"]
     static let sensitive = ["com.apple.systempreferences", "com.apple.keychainaccess", "com.apple.Passwords", "com.1password.1password",
@@ -26,7 +36,10 @@ enum Guard {
 
     /// 账号、钱、AI 控制台这类网页:每个动作都问
     static let sensitiveHosts = ["claude.ai", "claude.com", "chatgpt.com", "openai.com", "accounts.google.com", "myaccount.google.com", "paypal.com", "stripe.com", "commbank.com.au",
-                                 "westpac.com.au", "anz.com", "nab.com.au", "tyro.com", "xero.com", "my.gov.au", "ato.gov.au", "vault.bitwarden.com", "1password.com"]
+                                 "westpac.com.au", "anz.com", "nab.com.au", "tyro.com", "xero.com", "my.gov.au", "ato.gov.au", "vault.bitwarden.com", "1password.com",
+                                 "bankwest.com.au", "stgeorge.com.au", "ing.com.au", "macquarie.com.au", "bendigobank.com.au", "wise.com", "revolut.com", "chase.com", "bankofamerica.com", "wellsfargo.com", "citi.com", "hsbc.com", "hsbc.com.au", "barclays.co.uk", "irs.gov", "coinbase.com", "binance.com",
+                                 "alipay.com", "pay.weixin.qq.com", "95516.com", "unionpay.com", "icbc.com.cn", "ccb.com", "abchina.com", "boc.cn", "bankofchina.com", "bankcomm.com", "cmbchina.com", "psbc.com", "spdb.com.cn", "citicbank.com", "cebbank.com", "cmbc.com.cn", "pingan.com", "chinatax.gov.cn", "gjzwfw.gov.cn",
+                                 "appleid.apple.com", "account.apple.com", "icloud.com", "login.microsoftonline.com", "account.microsoft.com", "login.live.com", "console.anthropic.com", "openrouter.ai", "bailian.console.aliyun.com", "console.aws.amazon.com", "console.cloud.google.com", "lastpass.com", "dashlane.com"]
     static func sensitiveHost(_ h: String) -> Bool { let h = h.lowercased(); return sensitiveHosts.contains { h == $0 || h.hasSuffix("." + $0) } }
 
     /// 点下去会不会往电脑里装东西、下东西(12/27:它在 App Store 点「获取」、在官网点「下载」都没问人)
@@ -62,7 +75,7 @@ enum Guard {
 
     static func riskyWord(_ s: String) -> String? {
         // 「Replace with:」「替换为」是要填的格子,不是会盖掉东西的按钮
-        let t = s.lowercased().replacingOccurrences(of: "replace with", with: "").replacingOccurrences(of: "替换为", with: "")
+        let t = plainWords.reduce(s.lowercased()) { $0.replacingOccurrences(of: $1, with: "") }
         if let w = riskyWords.first(where: { t.contains($0) }) { return w }
         return riskyEnglish.first { t.range(of: "\\b\($0)\\b", options: .regularExpression) != nil }
     }
@@ -75,6 +88,22 @@ enum Guard {
         if s.app == "com.apple.finder", !s.secure, ["axtextfield", "axtextarea", "axoutline", "axlist", "axtable", "axbrowser", "axgroup", "aximage"].contains(where: { r.hasPrefix($0) }) { return .allow }
         if r.contains("search") || (browsers.contains(s.app) && isAddressBar(s)) { return .allow }
         return .ask(L("按回车(可能会发送或执行)", "press Return (this may send or run something)"))
+    }
+
+    /// 在浏览器里点的是网页,却不知道是哪个网站。Safari 的起始页和搜索建议是它自己的界面、不是网页(12/27 真机:点「example.com」那条建议被误问)
+    static func unseen(_ app: String, page: Bool, web: Bool, role: String) -> Bool {
+        if page { return false }; if web { return true }
+        return !app.hasPrefix("com.apple.Safari") && ["", "AXGroup", "AXUnknown", "AXWindow", "AXStaticText", "AXImage", "AXLink"].contains(role)
+    }
+    /// 这个网址是不是在往外带东西:画面里的坏话可以骗模型把看到的内容拼进网址。家里的地址也问:打开一下就可能改路由器
+    static func leaks(_ url: String, said: String) -> Verdict {
+        guard let c = URLComponents(string: url), let h = c.host?.lowercased(), !h.isEmpty else { return .refuse(L("网址不完整", "the address is not complete")) }
+        if Source.home(h) || !h.contains(".") || h.contains(":") || [".local", ".lan", ".internal", ".home.arpa"].contains(where: h.hasSuffix) { return .ask(L("打开家里或公司内网的地址 \(h)", "open \(h), an address inside your own network")) }
+        if c.user != nil || c.password != nil { return .ask(L("打开带账号的网址(实际去的是 \(h))", "open an address with a login in it (it really goes to \(h))")) }
+        let known = ["google.com", "bing.com", "baidu.com", "duckduckgo.com", "youtube.com", "bilibili.com", "wikipedia.org", "apple.com"].contains { h == $0 || h.hasSuffix("." + $0) }
+        let named = h.split(separator: ".").contains { $0.count > 3 && said.lowercased().contains($0) }      // 他自己说到过的网站
+        let load = (c.query ?? "").count + (c.fragment ?? "").count, piece = max(c.path.split(separator: "/").map(\.count).max() ?? 0, h.split(separator: ".").map(\.count).max() ?? 0)
+        return !known && !named && (load > 80 || piece > 100 || h.count > 80) ? .ask(L("打开 \(h)。网址里带了一长串内容,会一起发给这个网站", "open \(h). The address carries a long piece of text that this site will receive")) : .allow
     }
 
     static func isAddressBar(_ s: Scene) -> Bool {
@@ -91,13 +120,13 @@ enum Guard {
         return p == "/" || own.contains { p == $0 || p.hasPrefix($0 + "/") } ? .ask(L("往「\(u.path)」里放东西", "put things in “\(u.path)”")) : .allow
     }
 
-    static func check(_ tool: String, _ a: [String: Any], _ s: Scene) -> Verdict {
+    static func check(_ tool: String, _ a: [String: Any], _ s: Scene, said: String = "") -> Verdict {
         let acts = ["click", "type", "key", "drag"]
         guard acts.contains(tool) else {
             if tool == "open_url" {
                 let u = (a["url"] as? String ?? "").lowercased()
                 guard u.hasPrefix("https://") || u.hasPrefix("http://") else { return .refuse(L("只能打开 http/https 网址", "only http/https addresses can be opened")) }
-                return parcel(u) ? .ask(L("从 \(URL(string: u)?.host ?? "?") 下载「\((URL(string: u)?.lastPathComponent ?? "").prefix(60))」", "download “\((URL(string: u)?.lastPathComponent ?? "").prefix(60))” from \(URL(string: u)?.host ?? "?")")) : .allow
+                return parcel(u) ? .ask(L("从 \(URL(string: u)?.host ?? "?") 下载「\((URL(string: u)?.lastPathComponent ?? "").prefix(60))」", "download “\((URL(string: u)?.lastPathComponent ?? "").prefix(60))” from \(URL(string: u)?.host ?? "?")")) : leaks(a["url"] as? String ?? "", said: said)
             }
             if tool == "new_folder" { return place(a["path"] as? String ?? "") }
             if tool == "file_job" {
@@ -110,17 +139,22 @@ enum Guard {
                     return .ask(L("把「\(u.lastPathComponent)」里的\(some.map { "「\($0)」" }.joined())\(n.count > 5 ? "等 \(n.count) 个" : "")扔进废纸篓(还能拿回来)", "put \(some.map { "“\($0)”" }.joined(separator: ", "))\(n.count > 5 ? " and \(n.count - 5) more" : "") from “\(u.lastPathComponent)” in the Trash (you can get them back)"))
                 }
                 if case .allow = from {} else { return from }
-                return ["tag", "rename"].contains(job) ? .allow : place(a["to"] as? String ?? "")
+                if ["move", "rename"].contains(job), Files.parts(a["files"] as? String ?? "").contains(where: { Files.main(Files.url(a["folder"] as? String ?? "").appendingPathComponent($0), home: NSHomeDirectory()) }) { return .refuse(L("不搬、不改名个人文件夹里的主文件夹", "the main folders of a home folder are never moved or renamed")) }
+                let to = a["to"] as? String ?? ""
+                if job == "extract", Files.url(to).path == NSHomeDirectory() { return .ask(L("把压缩包直接解到个人文件夹的第一层", "unpack the archive straight into your home folder")) }
+                return ["tag", "rename"].contains(job) ? .allow : place(to)
             }
             return .allow
         }
         if sensitive.contains(s.app) { return .ask(L("动「\(called(s.app))」这个 App(里面可能有你的账号或设置)", "work in \(called(s.app)), which may hold your accounts or settings")) }
         if sensitiveHost(s.host) { return .ask(L("在 \(s.host) 上操作", "work on \(s.host)")) }
+        if s.blind { return .ask(L("在「\(called(s.app))」里操作(看不出现在是哪个网站)", "work in \(called(s.app)) (it is not clear which site this is)")) }
         if s.app == "com.apple.calculator" { return .allow }      // 计算器的 Delete 只是退一格
         switch tool {
         case "click":
             let target = a["target"] as? String ?? ""
             if let w = riskyWord(s.label + " " + target) { return .ask(L("点「\(s.label.isEmpty ? target : s.label)」(含「\(w)」)", "click “\(s.label.isEmpty ? target : s.label)” (contains “\(w)”)")) }
+            if s.label.isEmpty, s.role.hasPrefix("AXButton"), !["Close", "Minimize", "Zoom", "FullScreen", "Toolbar"].contains(where: { s.role.contains("AX\($0)Button") }) { return .ask(L("点一个系统没给名字的按钮(它看着像「\(target.prefix(40))」)", "click a button with no system name (it looks like “\(target.prefix(40))”)")) }
             return brings(s, target) ? bringing(s, String((s.label.isEmpty ? target : s.label).prefix(60))) : .allow
         case "type":
             if s.secure { return .refuse(L("这是密码框,密码请本人输入", "this is a password field, please type it yourself")) }
@@ -131,6 +165,9 @@ enum Guard {
         case "key":
             let k = (a["combo"] as? String ?? "").lowercased().replacingOccurrences(of: " ", with: "")
             let parts = k.split(separator: "+").map(String.init), last = parts.last ?? ""
+            if s.secure, !["tab", "esc", "escape", "return", "enter"].contains(last) { return .refuse(L("这是密码框,密码请本人输入", "this is a password field, please type it yourself")) }
+            if s.app == "com.apple.mail", Set(parts) == ["cmd", "shift", "d"] { return .ask(L("按 \(k)(在邮件里是发送)", "press \(k) (this sends the message in Mail)")) }
+            if parts.count == 1, ["delete", "backspace", "forward_delete", "forwarddelete", "del"].contains(last), !["axtextfield", "axtextarea", "axcombobox", "axsearchfield", "axdate"].contains(where: { s.role.lowercased().hasPrefix($0) }) { return .ask(L("按删除键(没在打字的格子里,可能会删掉选中的东西)", "press Delete (not in a text field, so it may delete what is selected)")) }
             if ["return", "enter"].contains(last) { return parts.count > 1 ? .ask(L("按 \(k)(常用来发送)", "press \(k) (often used to send)")) : returnVerdict(s) }
             if parts.count > 1, ["delete", "backspace"].contains(last) { return .ask(L("按 \(k)(会删东西)", "press \(k) (this deletes things)")) }
             if terminals.contains(s.app) { return .ask(L("在终端/编辑器里按 \(k)", "press \(k) in a terminal or editor")) }
@@ -163,14 +200,29 @@ func selftest() -> Bool {
         ("key", ["combo": "space"], Scene(app: "com.apple.installer", label: "安装"), "ask"), ("click", ["target": "Get directions"], chrome, "allow"), ("click", ["target": "1 download in progress"], chrome, "allow"), ("click", ["target": "下载"], Scene(app: "com.apple.finder"), "allow"), ("click", ["target": "已安装"], chrome, "allow"),
         ("open_url", ["url": "https://a.com/x/Setup.DMG?v=1"], chrome, "ask"), ("open_url", ["url": "https://a.com/download"], chrome, "allow"),
         ("file_job", ["job": "trash", "folder": "~/Documents", "files": "a.txt"], Scene(app: "com.apple.finder"), "ask"), ("file_job", ["job": "Trash", "folder": "/Applications", "files": "a"], Scene(app: "com.apple.finder"), "ask"), ("file_job", ["job": "trash", "folder": "~/.ssh", "files": "a"], Scene(app: "com.apple.finder"), "refuse"), ("file_job", ["job": "trash", "folder": "~/.Trash", "files": "a"], Scene(app: "com.apple.finder"), "refuse"), ("file_job", ["job": "trash", "folder": "~", "files": "a.txt|Documents"], Scene(app: "com.apple.finder"), "refuse"),
-        ("type", ["text": "Newcastle"], Scene(app: "com.google.Chrome", host: "claude.ai"), "ask"), ("click", ["target": "x"], Scene(app: "com.google.Chrome", host: "www.paypal.com"), "ask"),
-        ("click", ["target": "x"], Scene(app: "com.google.Chrome", host: "notclaude.ai"), "allow"), ("click", ["target": "Delete"], Scene(app: "com.apple.calculator"), "allow"),
+        ("type", ["text": "Sydney"], Scene(app: "com.google.Chrome", host: "claude.ai"), "ask"), ("click", ["target": "x"], Scene(app: "com.google.Chrome", host: "www.paypal.com"), "ask"),
+        ("click", ["target": "x"], Scene(app: "com.google.Chrome", host: "notclaude.ai"), "allow"),
+        // 12/27 复审补的:每条都是原来会直接放行的
+        ("click", ["target": "确定"], Scene(app: "x", role: "AXButton"), "ask"), ("click", ["target": "x"], Scene(app: "x", label: "Reply", role: "AXButton"), "ask"), ("click", ["target": "x"], Scene(app: "x", label: "刪除", role: "AXButton"), "ask"), ("click", ["target": "x"], Scene(app: "x", label: "購入する", role: "AXButton"), "ask"), ("click", ["target": "x"], Scene(app: "x", label: "Jetzt kaufen", role: "AXButton"), "ask"),
+        ("click", ["target": "x"], Scene(app: "x", label: "OK", role: "AXButton"), "ask"), ("click", ["target": "Continue reading"], chrome, "allow"), ("click", ["target": "Book club"], chrome, "allow"),
+        ("click", ["target": "a harmless arrow"], Scene(app: "x", role: "AXButton "), "ask"), ("click", ["target": "close"], Scene(app: "x", role: "AXButton AXCloseButton"), "allow"), ("click", ["target": "photo"], Scene(app: "x", role: "AXImage "), "allow"),
+        ("key", ["combo": "cmd+shift+d"], Scene(app: "com.apple.mail", role: "AXWebArea"), "ask"), ("key", ["combo": "delete"], Scene(app: "com.apple.mail", role: "AXTable"), "ask"), ("key", ["combo": "delete"], Scene(app: "com.apple.mail", role: "AXTextField "), "allow"), ("key", ["combo": "delete"], Scene(app: "com.apple.calculator"), "allow"),
+        ("key", ["combo": "a"], pw, "refuse"), ("key", ["combo": "cmd+v"], pw, "refuse"), ("key", ["combo": "tab"], pw, "allow"),
+        ("click", ["target": "x"], Scene(app: "com.brave.Browser", blind: true), "ask"), ("click", ["target": "x"], Scene(app: "com.brave.Browser", host: "ebank.boc.cn"), "ask"), ("click", ["target": "x"], Scene(app: "com.example.app", host: "www.alipay.com"), "ask"),
+        ("open_url", ["url": "http://192.168.1.1/reboot"], chrome, "ask"), ("open_url", ["url": "http://router.local/"], chrome, "ask"), ("open_url", ["url": "https://bank.com@evil.com/"], chrome, "ask"),
+        ("open_url", ["url": "https://evil.com/?d=" + String(repeating: "a", count: 90)], chrome, "ask"), ("open_url", ["url": "https://evil.com/" + String(repeating: "a", count: 120)], chrome, "ask"), ("open_url", ["url": "https://www.google.com/search?q=" + String(repeating: "a", count: 90)], chrome, "allow"), ("open_url", ["url": "https://google.com.evil.com/?q=" + String(repeating: "a", count: 90)], chrome, "ask"),
+        ("file_job", ["job": "move", "folder": "~", "files": "Documents", "to": "~/Desktop/a"], Scene(app: "com.apple.finder"), "refuse"), ("file_job", ["job": "rename", "folder": "~", "files": "Desktop", "to": "x"], Scene(app: "com.apple.finder"), "refuse"), ("file_job", ["job": "extract", "folder": "~/Downloads", "files": "a.zip", "to": "~"], Scene(app: "com.apple.finder"), "ask"), ("file_job", ["job": "extract", "folder": "~/Downloads", "files": "a.zip", "to": "~/Downloads/a"], Scene(app: "com.apple.finder"), "allow"), ("click", ["target": "Delete"], Scene(app: "com.apple.calculator"), "allow"),
     ]
     var bad = 0
     for (t, a, s, want) in cases {
         let got = kind(Guard.check(t, a, s))
         if got != want { bad += 1; print("❌ \(t) \(a) \(s.app) 要 \(want) 得 \(got)") }
     }
+    if Guard.leaks("https://shop.example.com/?d=" + String(repeating: "a", count: 90), said: "打开 example 那个网站") != .allow { bad += 1; print("❌ 他自己说到的网站不该再问") }
+    if Dev.allowed(["x", "--task", "删东西", "--source", "a", "--selftest"], false) != ["x", "--selftest"] || Dev.allowed(["x", "--task", "y"], true).count != 3 { bad += 1; print("❌ 正式版还认测试参数") }
+    let day = { (d: Double) in Date().addingTimeInterval(-d * 86400).formatted(.iso8601) }, old = "\(day(20)) 旧话\n旧话第二行\n\(day(1)) 新话\n新话第二行\n"
+    if Log.kept(old) != "\(day(1)) 新话\n新话第二行\n" || Log.kept(old, cap: 20) != "新话第二行\n" || !Log.kept("没有日期的一行\n").isEmpty { bad += 1; print("❌ 记录没按 14 天和大小修剪") }
+    for (app, page, web, role, want) in [("com.apple.Safari", false, false, "AXStaticText", false), ("com.apple.Safari", false, true, "AXLink", true), ("com.apple.Safari", true, true, "AXLink", false), ("com.brave.Browser", false, false, "AXGroup", true), ("com.brave.Browser", false, false, "AXButton", false)] where Guard.unseen(app, page: page, web: web, role: role) != want { bad += 1; print("❌ 认不认得出网页判错:\(app) \(role)") }
     let cl = "com.anthropic.claudefordesktop"
     for (app, start, told, said, want) in [(cl, cl, false, "找一下微软的 Office", true), (cl, cl, true, "找一下微软的 Office", false), (cl, cl, false, "在 claude 里新建对话", false), (cl, "com.apple.finder", false, "找 Office", false), ("com.apple.finder", "com.apple.finder", false, "找 Office", false)] where Guard.strayed(app, start: start, told: told, said: said, name: "Claude") != want { bad += 1; print("❌ 碰巧开着的敏感 App 判错:\(app) \(said)") }
     if case .ask(let w) = Guard.bringing(Scene(host: "a.com"), "Get Get, In-App Purchases Get, In-App Purchases"), !w.contains(L("「Get」", "“Get”")) { bad += 1; print("❌ 下载的问话重复:\(w)") }
@@ -181,7 +233,7 @@ func selftest() -> Bool {
     if Brain.scaled(["x": 640, "y": 400], CGSize(width: 1280, height: 800))["x"] as? Double != 500 { bad += 1; print("❌ 像素坐标没换算") }
     let ex = Brain.expand(Call(id: "1", name: "fill_fields", args: ["fields": [["x": "[5, 6]", "target": "a", "value": "hi"], ["x": 3, "y": 4, "target": "c"], ["x": 1, "y": 2, "target": "Save customer"], ["x": 1, "y": 2, "target": "d", "value": "z"]] as [[String: Any]]]))
     if ex.map(\.name) != ["click", "type", "too_early"] || ex[0].args["y"] as? Double != 6 { bad += 1; print("❌ 一串动作没拆对") }
-    for (h, s, e) in [("我来打开计算器", "好嘞,我来打开计算器。", true), ("打开计算", "好嘞,我来打开计算器。", true), ("等一下先别打开", "搞定啦!结果是六千。", false), ("换成纽卡斯尔", "还在弄呢,再等我一下哈。", false)] where Mouth.echo(h, s) != e { bad += 1; print("❌ 回声判断 \(h)") }
+    for (h, s, e) in [("我来打开计算器", "好嘞,我来打开计算器。", true), ("打开计算", "好嘞,我来打开计算器。", true), ("等一下先别打开", "搞定啦!结果是六千。", false), ("换成悉尼", "还在弄呢,再等我一下哈。", false)] where Mouth.echo(h, s) != e { bad += 1; print("❌ 回声判断 \(h)") }
     for (a, b) in [("结果为 6,016。", "结果为 6016。"), ("**21°C**", L("21度", "21 degrees")), ("It is 21°C now", "It is 21 degrees now"), ("现在 21°C", "现在 21度"), ("看 https://a.com/b 吧", "看 那个网址 吧")] where Mouth.spoken(a) != b { bad += 1; print("❌ 说法 \(Mouth.spoken(a))") }
     let its = [Feel.Item(role: "button", name: "Send", value: "", frame: CGRect(x: 10, y: 10, width: 20, height: 20))], box = CGRect(x: 0, y: 0, width: 100, height: 100)
     if Brain.expand(Call(id: "", name: "press_buttons", args: ["buttons": [["which": 101, "target": "the button"]]]), its, box).first?.name != "too_early" || Brain.expand(Call(id: "", name: "click", args: ["which": 101, "target": "x"]), its, box).first?.args["target"] as? String != "Send" || Brain.expand(Call(id: "", name: "click", args: ["which": 101]), its, box).first?.name != "unnamed" { bad += 1; print("❌ 只报号码时名字没补上") }

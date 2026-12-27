@@ -35,7 +35,7 @@ import Speech
         guard let f else { return }; problem = nil
         Log.write("🎙 开麦 \(Int(f.sampleRate)) Hz \(f.channelCount) 声道"); on = true; begin(); Task { await Mouth.warm() }
     }
-    private static let words = ["停", "停一下", "别动了", "等一下", "如意", "备忘录", "计算器", "Chrome", "Safari", "WooCommerce", "Newcastle"]
+    private static let words = ["停", "停一下", "别动了", "等一下", "如意", "备忘录", "计算器", "Chrome", "Safari", "Finder"]
     /// 备好识别引擎。新引擎的语音包由系统从苹果下载,只下一次
     private func tune() async -> Bool {
         if let l = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: Prefs.tongue)) {
@@ -153,7 +153,7 @@ final class ReqBox: @unchecked Sendable {
         var used = false; conv.convert(to: o, error: nil) { _, s in if used { s.pointee = .noDataNow; return nil }; used = true; s.pointee = .haveData; return m }
         return o.frameLength > 0 ? o : nil
     }
-    private var tape: AVAudioFile?; static let tapeTo = ProcessInfo.processInfo.environment["RUYI_TAPE"]      // 测试用：录下送去识别的声音
+    private var tape: AVAudioFile?; static let tapeTo = Dev.env("RUYI_TAPE")      // 测试用：录下送去识别的声音
     func append(_ b: AVAudioPCMBuffer) {
         l.lock(); defer { l.unlock() }
         guard let m = mono(b) else { return }

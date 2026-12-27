@@ -34,7 +34,7 @@ enum Brain {
         guard let j = await get(s, ollama ? "/api/tags" : "/models"), let l = (j["models"] ?? j["data"]) as? [[String: Any]] else { throw Failure(L("拉不到模型列表：先存好网址和 key", "Couldn’t load the models: save the URL and key first")) }
         return l.compactMap { ($0["id"] ?? $0["name"]) as? String }.map { $0.hasPrefix("models/") ? String($0.dropFirst(7)) : $0 }.sorted()
     }
-    /// 「另一台 Mac」:连上;模型不在内存里就先过它的内存闸(12/23 内存挤爆死过机)
+    /// 「另一台 Mac」:连上;模型不在内存里就先过它的内存闸(两样大活叠着开会把那台机器挤到死机)
     static func ready(_ s: Source) async throws {
         if let p = s.problem { throw Failure(L("\(s.name):\(p)。点菜单栏图标 → 设置", "\(s.name): \(p). Menu bar icon → Settings")) }
         if s.cloud, s.key == nil { throw Failure(L("\(s.name) 还没填 key。点菜单栏图标 → 设置", "\(s.name) has no key yet. Menu bar icon → Settings")) }
@@ -54,7 +54,7 @@ enum Brain {
     static func trim(_ s: Source) async {
         guard s.kind == .mac || s.kind == .ollama, !s.cloud else { return }
         func size(_ p: String) async -> Double { ((await get(s, p)?["models"] as? [[String: Any]])?.first { $0["name"] as? String == s.model }?["size"] as? NSNumber)?.doubleValue ?? 0 }
-        let now = await size("/api/ps"), file = await size("/api/tags"); guard file > 0, now > file * (Double(ProcessInfo.processInfo.environment["RUYI_TRIM"] ?? "") ?? 1.5), let u = URL(string: s.base + "/api/generate") else { return }
+        let now = await size("/api/ps"), file = await size("/api/tags"); guard file > 0, now > file * (Double(Dev.env("RUYI_TRIM") ?? "") ?? 1.5), let u = URL(string: s.base + "/api/generate") else { return }
         var r = URLRequest(url: u); r.httpMethod = "POST"; r.httpBody = try? JSONSerialization.data(withJSONObject: ["model": s.model, "keep_alive": 0]); _ = try? await web.data(for: r)
         Log.write(String(format: "🧹 模型胀到 %.0f GB,先卸掉", now / 1e9))
     }

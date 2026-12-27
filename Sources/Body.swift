@@ -8,7 +8,7 @@ struct Failure: LocalizedError { let errorDescription: String?; init(_ s: String
 enum Feel {
     static func attr(_ e: AXUIElement, _ k: String) -> CFTypeRef? { var v: CFTypeRef?; return AXUIElementCopyAttributeValue(e, k as CFString, &v) == .success ? v : nil }
     /// 键盘焦点所在的窗口。🔴 别按叠放顺序猜:两个 Chrome 窗口分在两块屏时会猜错,字打进另一个网页(12/25)
-    struct Win: Equatable { let frame: CGRect; let title: String; let host: String }
+    struct Win: Equatable { let frame: CGRect; let title: String; let host: String; var page = false }
     /// 桌面上图标的名字,直接问系统。小图标光看图会漏(12/25:9 个图标它说「没有文件」)
     static func icons() -> [String] {
         guard let f = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first else { return [] }
@@ -28,7 +28,7 @@ enum Feel {
         guard let w = attr(a, kAXFocusedWindowAttribute) ?? attr(a, kAXMainWindowAttribute) else { return nil }
         let e = w as! AXUIElement; AXUIElementSetMessagingTimeout(e, 0.5); var o = CGPoint.zero, z = CGSize.zero
         guard let pv = attr(e, kAXPositionAttribute), let sv = attr(e, kAXSizeAttribute), AXValueGetValue(pv as! AXValue, .cgPoint, &o), AXValueGetValue(sv as! AXValue, .cgSize, &z) else { return nil }
-        return Win(frame: CGRect(origin: o, size: z), title: attr(e, kAXTitleAttribute) as? String ?? "", host: (attr(e, kAXDocumentAttribute) as? String).flatMap { URL(string: $0)?.host } ?? "")
+        return Win(frame: CGRect(origin: o, size: z), title: attr(e, kAXTitleAttribute) as? String ?? "", host: (attr(e, kAXDocumentAttribute) as? String).flatMap { URL(string: $0)?.host } ?? "", page: attr(e, kAXDocumentAttribute) != nil)
     }
     /// 前台窗口里能点、能填的东西,系统给的名字和准确位置。模型报号码就行,不用猜坐标(12/25 看了 cua、mac-cua、skydiver,都这么做)
     struct Item { let role: String, name: String, value: String, frame: CGRect; var row = ""; var label: String { row.isEmpty ? name : "\(name) — \(row)" } }
@@ -142,12 +142,12 @@ enum Feel {
         return (p, got)
     }
     static func scene(at p: CGPoint?) -> Scene {
-        var s = Scene(app: NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""); if Guard.browsers.contains(s.app) { s.host = window()?.host ?? "" }
+        var s = Scene(app: NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""); let browser = Guard.browsers.contains(s.app); var page = false; if browser { let w = window(); s.host = w?.host ?? ""; page = w?.page ?? false }
         let sys = AXUIElementCreateSystemWide(); AXUIElementSetMessagingTimeout(sys, 0.6)
         var el: AXUIElement?
         if let p { AXUIElementCopyElementAtPosition(sys, Float(p.x), Float(p.y), &el) }
         else if let f = attr(sys, kAXFocusedUIElementAttribute) { el = (f as! AXUIElement) }
-        guard let el else { return s }
+        guard let el else { s.blind = browser && !page; return s }
         AXUIElementSetMessagingTimeout(el, 0.6)
         if p != nil { var pid: pid_t = 0; AXUIElementGetPid(el, &pid); if let b = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier { s.app = b } }
         let role = attr(el, kAXRoleAttribute) as? String ?? "", sub = attr(el, kAXSubroleAttribute) as? String ?? ""
@@ -162,6 +162,16 @@ enum Feel {
             if r == "AXStaticText", let v = attr(c, kAXValueAttribute) as? String { words.append(String(v.prefix(60))) }
             if r == "AXButton" || p == nil { break }
             cur = attr(c, kAXParentAttribute).map { $0 as! AXUIElement }
+        }
+        // 窗口没报网址(别的浏览器、App 里嵌的网页):往上找到网页那一层再问一次
+        if s.host.isEmpty {
+            var up: AXUIElement? = el, web = false
+            for _ in 0..<60 {
+                guard let c = up else { break }
+                if attr(c, kAXRoleAttribute) as? String == "AXWebArea" { web = true; page = page || attr(c, kAXURLAttribute) != nil; if let h = (attr(c, kAXURLAttribute) as? URL)?.host { s.host = h } }
+                up = attr(c, kAXParentAttribute).map { $0 as! AXUIElement }
+            }
+            s.blind = browser && Guard.unseen(s.app, page: page, web: web, role: role)
         }
         s.label = String(words.filter { !$0.isEmpty }.joined(separator: " ").prefix(160))
         return s

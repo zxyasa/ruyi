@@ -98,6 +98,7 @@ enum Files {
         if n > 0, let q = String(bytes: b[..<n], encoding: .utf8) { guard await run("/usr/bin/xattr", ["-r", "-w", "com.apple.quarantine", q, tmp.path]) == 0 else { throw Stop("error: could not keep the download mark, so nothing was extracted") } }
         let got = try fm.contentsOfDirectory(at: tmp, includingPropertiesForKeys: nil).filter { $0.lastPathComponent != "__MACOSX" && $0.lastPathComponent != ".DS_Store" }
         guard !got.isEmpty else { throw Stop("error: the archive is empty") }
+        if let h = got.first(where: { $0.lastPathComponent.hasPrefix(".") }) { throw Stop("not done: the archive holds a hidden file (\(h.lastPathComponent)), so nothing was extracted. Tell the user") }
         let to = got.map { dir.appendingPathComponent($0.lastPathComponent) }; try free(to)
         for (a, b) in Swift.zip(got, to) { try fm.moveItem(at: a, to: b); Ledger.add(.extracted, nil, b) }
         return "ok, checked on disk. Extracted into \(dir.lastPathComponent): \(to.map(\.lastPathComponent).sorted().joined(separator: " | "))"
@@ -141,6 +142,9 @@ enum Files {
             let all = try pick("all", in: s), z = d.appendingPathComponent("o.zip"); want("全选", all.count == 3)
             _ = try await zip(all, from: s, to: z); await stops("压缩盖掉旧的") { try await zip(all, from: s, to: z) }
             _ = try await extract(z, to: t); want("解压", ["a.txt", "-b.txt", "c d.txt"].allSatisfy { fm.fileExists(atPath: t.appendingPathComponent($0).path) })
+            let h = d.appendingPathComponent("h"), hz = d.appendingPathComponent("h.zip"), ht = d.appendingPathComponent("ht"); for u in [h, ht] { try fm.createDirectory(at: u, withIntermediateDirectories: true) }
+            try Data("x".utf8).write(to: h.appendingPathComponent(".zshenv")); try Data("x".utf8).write(to: h.appendingPathComponent("ok.txt")); _ = await run("/usr/bin/zip", ["-q", "-r", hz.path, "."], in: h)
+            await stops("压缩包里藏着隐藏文件") { try await extract(hz, to: ht) }; want("藏了隐藏文件就一个都不解", try fm.contentsOfDirectory(atPath: ht.path).isEmpty)
             await stops("解压盖掉旧的") { try await extract(z, to: t) }
             await stops("移动盖掉旧的") { try move([all[0]], to: t, copy: false, name: "") }
             _ = try move([s.appendingPathComponent("a.txt")], to: t, copy: false, name: "z.txt"); want("移动改名", fm.fileExists(atPath: t.appendingPathComponent("z.txt").path) && !fm.fileExists(atPath: s.appendingPathComponent("a.txt").path))

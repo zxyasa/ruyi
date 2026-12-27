@@ -18,6 +18,7 @@ final class Eyes: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendabl
         guard hiding, let l = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] else { return [] }
         return Set(Set(l.compactMap { $0[kCGWindowOwnerPID as String] as? pid_t }).filter { p in
             guard let a = NSRunningApplication(processIdentifier: p) else { return false }
+            if a.bundleIdentifier == "com.apple.notificationcenterui" { return true }      // 弹出来的通知里常有消息和验证码
             return Prefs.hides(name: a.localizedName ?? "", bundle: a.bundleIdentifier ?? "", url: a.bundleURL)
         })
     }

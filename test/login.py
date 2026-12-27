@@ -45,7 +45,8 @@ for name, acts, wait, want, codes in [
     ("顺利登录", [good], 20, "✅ key sk-fake", [200]),
     ("先来假的再来真的", [("/favicon.ico", {}), ("/callback", {"code": "evil", "state": "x"}), good], 20, "✅ key sk-fake", [404, 404, 200]),
     ("码被拒", [("/callback", {"code": "old", "state": "STATE"})], 20, "❌", [200]),
-    ("不同意", [("/callback", {"error": "access_denied"})], 20, "❌", [200]),
+    ("不同意", [("/callback", {"error": "access_denied", "state": "STATE"})], 20, "❌", [200]),
+    ("别人冒充说不同意,不理,接着等", [("/callback", {"error": "access_denied"}), good], 20, "✅ key sk-fake", [404, 200]),
     ("没人登录", [], 2, "❌", []),
 ]:
     out, got = run(acts, wait); ok = out.startswith(want) and got == codes; print("✅" if ok else "❌", name, out, got); bad += [] if ok else [name]
