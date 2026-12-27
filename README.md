@@ -48,3 +48,7 @@ Builds you make yourself never send problem reports.
 | `Files.swift`, `Ledger.swift` | 文件动作和撤回 file jobs and undo |
 
 代码注释是中文。Code comments are in Chinese.
+
+## 许可证 License
+
+[MIT](LICENSE)
