@@ -1,0 +1,4 @@
+"CFBundleName" = "Ruyi";
+"CFBundleDisplayName" = "Ruyi";
+"NSMicrophoneUsageDescription" = "To hear what you want done. Recognised only on this Mac.";
+"NSSpeechRecognitionUsageDescription" = "To turn your speech into text, only on this Mac.";

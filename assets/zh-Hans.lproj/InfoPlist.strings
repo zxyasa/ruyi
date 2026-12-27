@@ -1,0 +1,4 @@
+"CFBundleName" = "如意";
+"CFBundleDisplayName" = "如意";
+"NSMicrophoneUsageDescription" = "听你说要做什么,只在本机识别";
+"NSSpeechRecognitionUsageDescription" = "把你说的话变成文字,只在本机识别";
