@@ -217,7 +217,7 @@ if let i = Dev.args.firstIndex(of: "--sight"), Dev.args.count > i + 3 {   // 给
 }
 if let i = Dev.args.firstIndex(of: "--offer"), i + 1 < Dev.args.count, let d = FileManager.default.contents(atPath: Dev.args[i + 1]), let m = NSBitmapImageRep(data: d)?.cgImage { print(Sight.offer(Sight.lines(m))); exit(0) }
 if Dev.args.contains("--spec") {   // 给 test/headless.py 用：同一套提示词和工具
-    print(String(decoding: try! JSONSerialization.data(withJSONObject: ["system": Brain.system(false), "tools": Brain.tools(false), "model": Source.presets[0].model, "checker": Brain.checker, "verdict": Brain.verdict, "strict": Brain.strict, "strictVerdict": Brain.strictVerdict]), as: UTF8.self)); exit(0)
+    print(String(decoding: try! JSONSerialization.data(withJSONObject: ["system": Brain.system(false), "tools": Brain.tools(false), "model": Source.presets[0].model, "checker": Brain.checker, "verdict": Brain.verdict, "strict": Brain.strict, "strictVerdict": Brain.strictVerdict, "tips": Agent.tips, "onward": Agent.onward, "no": Agent.no]), as: UTF8.self)); exit(0)
 }
 if !Single.claim() {
     Log.write("已经有一个如意开着，这个不开了"); print("已经有一个如意开着")
